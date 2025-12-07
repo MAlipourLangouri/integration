@@ -1,0 +1,294 @@
+# ============================================================================
+# PX4 VISION AUTONOMOUS DRONE SYSTEM - CONFIGURATION FILE
+# ============================================================================
+# This file contains all configuration parameters for the system startup script.
+# Modify values here to change system behavior without editing Python code.
+# ============================================================================
+
+# ============================================================================
+# ERROR HANDLING CONTROL
+# ============================================================================
+error_handling:
+  # Set to False to IGNORE all errors and continue launching remaining modules
+  # Set to True to STOP immediately if any module fails
+  enable_error_checking: true
+  
+  # Stop all operations if ANY module fails (strict mode)
+  stop_on_any_failure: true
+  
+  # Stop all operations if a critical module fails
+  stop_on_critical_failure: true
+  
+  # Continue launching remaining modules even if non-critical ones fail
+  # Note: stop_on_any_failure takes precedence over this setting
+  continue_on_non_critical_failure: false
+  
+  # Enable automatic cleanup of failed processes
+  auto_cleanup_failed_processes: true
+
+# ============================================================================
+# MODULE SELECTION
+# ============================================================================
+modules:
+  # Launch Files - Set to false to skip a module, true to run it
+  launch_files:
+    run_mavros: true          # MAVROS communication (CRITICAL!)
+    run_camera: true          # RX0-M2 camera module
+    run_lidar: true           # STL27L 2D-Lidar
+    run_ultrasonic: false     # Ultrasonic sensors
+  
+  # ROS Nodes - Set to false to skip a node, true to run it
+  ros_nodes:
+    run_vision_feedback: true    # Vision feedback
+    run_gps_healthy: true        # GPS health monitor
+    run_battery_monitor: false    # Battery percentage & voltage monitor
+
+# ============================================================================
+# SYSTEM PATHS
+# ============================================================================
+paths:
+  # ROS environment setup script path
+  # NOTE: Use catkin workspace setup to include custom packages
+  ros_setup_script: "/home/px4vision/catkin_ws/devel/setup.bash"
+  
+  # Log file directory (will be created if it doesn't exist)
+  log_directory: "/home/px4vision/logs"
+  
+  # Log file name pattern (timestamp will be appended)
+  log_file_prefix: "system_start"
+
+# ============================================================================
+# RETRY SETTINGS
+# ============================================================================
+retry:
+  # Number of retry attempts for launching modules
+  module_retry_attempts: 3
+  
+  # Delay (seconds) between retry attempts
+  retry_delay_seconds: 5
+  
+  # Time (seconds) to wait after launching a node to verify it's running
+  node_startup_verification_time: 2
+
+# ============================================================================
+# MONITORING SETTINGS
+# ============================================================================
+monitoring:
+  # Interval (seconds) for checking if modules are still alive
+  health_check_interval: 5
+  
+  # Timeout (seconds) for graceful process termination
+  shutdown_timeout: 5
+  
+  # Maximum time (seconds) to wait for process termination before force kill
+  force_kill_timeout: 3
+
+# ============================================================================
+# DISPLAY SETTINGS
+# ============================================================================
+display:
+  # Width of message borders for console output
+  message_border_width: 80
+  
+  # Character used for message borders
+  message_border_char: "="
+  
+  # Enable colored console output (requires ANSI support)
+  # Colors are automatically disabled if:
+  #   - Output is redirected/captured (GUI apps)
+  #   - NO_COLOR or FORCE_NO_COLOR environment variable is set
+  #   - Terminal doesn't support colors
+  # Set to false to force disable colors for GUI applications
+  enable_colored_output: true
+  
+  # Enable verbose logging (includes debug information)
+  verbose_logging: false
+  
+  # Debug mode: If True, show all module terminal logs. If False, suppress them.
+  debug_mode: true
+  # Display prominent separator before each module launch
+  show_module_separator: true
+  
+  # Separator character for module boundaries
+  module_separator_char: "━"
+  
+  # Separator width
+  module_separator_width: 80
+
+# ============================================================================
+# HEALTH CHECK SETTINGS
+# ============================================================================
+health_check:
+  # Enable checking for standardized health messages: <MODULE_NAME>READY / <MODULE_NAME>FAILED
+  enable_standardized_health_check: true
+  
+  # Timeout for waiting for standardized health messages (seconds)
+  health_message_timeout: 10
+
+# ============================================================================
+# MONITORING PATTERNS - Message patterns for continuous health monitoring
+# ============================================================================
+monitoring_patterns:
+  # MAVROS monitoring patterns
+  mavros:
+    # Success/reconnection messages (INFO level) - resets error counts when detected
+    reconnect_messages:
+      - "GF: mission received"
+      - "RP: mission received"
+      - "WP: mission received"
+    # Error messages (WARN/ERROR level) - increments error count when detected
+    error_messages:
+      - "CON: Lost connection, HEARTBEAT timed out"
+    # Log levels to monitor: INFO, WARN, ERROR (allows INFO for reconnect detection)
+    monitor_levels: ["INFO", "WARN", "ERROR"]
+    # Error threshold - number of occurrences before marking as failed
+    error_threshold: 1
+  
+  # Camera monitoring patterns
+  camera:
+    # Success/reconnection messages (INFO level) - resets error counts when detected
+    reconnect_messages:
+      - "Connected to DSC-RX0M2"
+      - "Connected to RX0M2"
+      - "connected to"
+    # Additional keywords to match in reconnect messages
+    reconnect_keywords:
+      - "dsc-rx0m2"
+      - "rx0m2"
+    # Error messages (WARN/ERROR level) - increments error count when detected
+    error_messages:
+      - "Device Disconnected. Reconnecting..."
+      - "Frequent disconnections detected"
+    # Log levels to monitor: INFO, WARN, ERROR (allows INFO for reconnect detection)
+    monitor_levels: ["INFO", "WARN", "ERROR"]
+    # Error threshold - number of occurrences before marking as failed
+    error_threshold: 1
+  
+  # LiDAR monitoring patterns
+  lidar:
+    # Success/reconnection messages (INFO level) - resets error counts when detected
+    reconnect_messages: []
+    # Error messages (ERROR level only) - increments error count when detected
+    error_messages:
+      - "get ldlidar data is time out, please check your lidar device."
+    # Log levels to monitor: ERROR only
+    monitor_levels: ["ERROR"]
+    # Error threshold - number of occurrences before marking as failed
+    error_threshold: 3
+  
+  # Vision monitoring patterns
+  vision:
+    # Success/reconnection messages (INFO level) - resets error counts when detected
+    reconnect_messages: []
+    # Error messages (WARN/ERROR level) - increments error count when detected
+    # For vision, both messages must be present in the log for it to match
+    # Note: Vision errors are logged as WARN level, not ERROR
+    error_messages:
+      - "⚠️  No frames in queue"
+      - "Check if camera topic"
+    # Both error message parts must be present for match
+    error_requires_both: true
+    # Log levels to monitor: WARN and ERROR (vision errors are logged as WARN)
+    monitor_levels: ["WARN", "ERROR"]
+    # Error threshold - number of occurrences before marking as failed
+    error_threshold: 1
+
+# ============================================================================
+# LAUNCH FILES CONFIGURATION
+# ============================================================================
+launch_files:
+  - package: "sys_start"
+    launch_file: "mavros_start.launch"
+    delay: 5
+    description: "MAVROS communication bridge with Pixhawk"
+    critical: true
+    enabled_flag: "run_mavros"  # References modules.launch_files.run_mavros
+    verify_messages:
+      - "GF: mission received"
+      - "RP: mission received"
+      - "WP: mission received"
+    error_messages:
+      - "GP: No GPS fix"
+      - "CON: Lost connection, HEARTBEAT timed out"
+    verify_timeout: 30
+  
+  - package: "rx0m2_v3"
+    launch_file: "camera_module.launch"
+    delay: 5
+    description: "Sony RX0-M2 camera module with gimbal control"
+    critical: true
+    enabled_flag: "run_camera"
+    verify_messages:
+      - "Camera connection verified. Starting live view"
+    error_messages: null
+    verify_timeout: 35
+  
+  - package: "ldlidar"
+    launch_file: "jetson_lidar_start.launch"
+    delay: 15
+    description: "STL27L 2D-Lidar initialization"
+    critical: true
+    enabled_flag: "run_lidar"
+    verify_messages:
+      - "LiDAR is connected successfully!"
+    error_messages: null
+    verify_timeout: 25
+  
+  - package: "sensors"
+    launch_file: "ultrasonic_sensors.launch"
+    delay: 7
+    description: "Ultrasonic sensor array initialization"
+    critical: false
+    enabled_flag: "run_ultrasonic"
+    verify_messages: null
+    error_messages: null
+    verify_timeout: 10
+
+# ============================================================================
+# ROS NODES CONFIGURATION
+# ============================================================================
+ros_nodes:
+  - package: "vision_feedback"
+    node_script: "vision3.py"
+    delay: 15
+    description: "Vision-based navigation feedback"
+    critical: true
+    enabled_flag: "run_vision_feedback"  # References modules.ros_nodes.run_vision_feedback
+    module_name: "VISION_FEEDBACK"
+    # Note: v4's config.yaml does NOT have verify_messages for ROS nodes
+    # But we add them here based on actual log output for proper verification:
+    # "✅ Vision feedback system ready - Processing camera feed"
+    verify_messages:
+      - "Vision feedback system ready - Processing camera feed"
+    # Error messages from v4's monitoring_patterns.vision (error_requires_both: true)
+    # Both messages must be present in the log for it to match
+    error_messages:
+      - "⚠️  No frames in queue"
+      - "Check if camera topic"
+    verify_timeout: 30
+  
+  - package: "offboard_py"
+    node_script: "gps_healthy.py"
+    delay: 5
+    description: "GPS health monitoring and fallback management"
+    critical: false
+    enabled_flag: "run_gps_healthy"
+    module_name: "GPS_HEALTHY"
+    # Note: v4's config.yaml does NOT have verify_messages for ROS nodes
+    # But we add them here based on actual log output for proper verification:
+    # "✅ GPS health monitoring system ready!"
+    verify_messages: null
+      # - "GPS health monitoring system ready!"
+    # Note: v4's config.yaml does NOT have GPS monitoring_patterns section
+    # So GPS has no error_messages or reconnect_messages defined in v4
+    error_messages: null
+    verify_timeout: 15
+  
+  - package: "offboard_py"
+    node_script: "battery_monitor.py"
+    delay: 5
+    description: "Battery percentage and voltage monitoring"
+    critical: false
+    enabled_flag: "run_battery_monitor"
+    module_name: "BATTERY_MONITOR"
+
